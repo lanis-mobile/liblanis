@@ -1,3 +1,10 @@
+## 0.3.7
+
+* Add `TimetableTeacherParser`, teacher timetable models, and free rooms search support (`timetableTeacherParserProvider`, `EasyParsers`, and `Applets.timetable` for `AccountType.teacher`) with typed offline caching.
+* Support multiple timetable versions across teacher, student, and parent parsers (`TimetableVersion`, `TimeTable.planDate`/`validFromLabel`/`availableVersions`, and `ParentTimetableReference.withDate`).
+* Add batch cache availability lookup via `CacheService.availableRequestsFor` and value equality for `CacheRequest`.
+* Harden timetable URL/query decoding against malformed hrefs and non-UTF-8 percent-encoding, and improve HTTP 503 and parent login redirect handling.
+
 ## 0.3.6
 
 * Parse teacher `conversationReceiverId` in Lessons (student & parent) and Study Groups.
