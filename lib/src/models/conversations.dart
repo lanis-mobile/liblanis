@@ -88,6 +88,7 @@ class Conversation {
 
 class ReplyToConversationResult {
   final bool success;
+  /// Empty when SPH acknowledges the reply without returning an ID.
   final String messageId;
 
   const ReplyToConversationResult({
