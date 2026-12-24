@@ -1,3 +1,8 @@
+## 0.3.8
+
+* Handle SPH `{status: 200, data: ...}` acknowledgements in `ConversationsParser.createConversation` and `ConversationsParser.replyToConversation`, while retaining support for legacy `{back: true, id: ...}` responses.
+* Allow replies acknowledged with `{status: 200, data: null}` to succeed with an empty `ReplyToConversationResult.messageId`; new conversations still require a non-empty string ID.
+
 ## 0.3.7
 
 * Add `TimetableTeacherParser`, teacher timetable models, and free rooms search support (`timetableTeacherParserProvider`, `EasyParsers`, and `Applets.timetable` for `AccountType.teacher`) with typed offline caching.
