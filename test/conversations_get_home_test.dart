@@ -17,6 +17,7 @@ class _OnlineChecker extends ConnectionChecker {
 class _ConversationsAdapter implements HttpClientAdapter {
   int statusCode = 200;
   String body = '{}';
+  String contentType = 'application/json';
 
   @override
   Future<ResponseBody> fetch(
@@ -28,7 +29,7 @@ class _ConversationsAdapter implements HttpClientAdapter {
       body,
       statusCode,
       headers: {
-        Headers.contentTypeHeader: ['application/json'],
+        Headers.contentTypeHeader: [contentType],
       },
     );
   }
@@ -77,6 +78,42 @@ void main() {
     await session.dispose();
     session.connectionChecker.dispose();
     database.dispose();
+  });
+
+  Future<CreationResponse> create() =>
+      parser.createConversation(['l-123'], null, 'Subject', 'Hello');
+
+  Future<ReplyToConversationResult> reply() =>
+      parser.replyToConversation('thread', 'all', 'nein', 'nein', 'Hello');
+
+  test('new conversations return the conversation ID from data', () async {
+    adapter.contentType = 'text/plain';
+    adapter.body = '{"status":200,"data":"thread"}';
+    final result = await create();
+    expect(result.success, isTrue);
+    expect(result.id, 'thread');
+  });
+
+  test('only replies can succeed without an ID', () async {
+    adapter.body = '{"status":200,"data":null}';
+    final result = await reply();
+    expect(result.success, isTrue);
+    expect(result.messageId, isEmpty);
+    expect((await create()).success, isFalse);
+  });
+
+  test('legacy acknowledgements retain their IDs', () async {
+    adapter.body = '{"back":true,"id":"legacy"}';
+    expect((await create()).id, 'legacy');
+    expect((await reply()).messageId, 'legacy');
+  });
+
+  test('rejected sends do not succeed even with an ID', () async {
+    for (final body in ['{"status":422,"data":"id"}', '{"back":false}', '{}']) {
+      adapter.body = body;
+      expect((await create()).success, isFalse);
+      expect((await reply()).success, isFalse);
+    }
   });
 
   test('getHome maps 302 redirect to UnauthorizedException', () async {

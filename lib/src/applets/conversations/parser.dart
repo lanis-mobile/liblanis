@@ -400,6 +400,26 @@ class ConversationsParser extends AppletParser<List<OverviewEntry>> {
     }
   }
 
+  // SPH now returns {status: 200, data: ...} instead of {back: true, id: ...}.
+  // Only new conversations are guaranteed an ID. Replies can have null data.
+  static ({bool success, String? id}) _sendResult(Response response) {
+    final body = response.data;
+    final decoded = body is String ? jsonDecode(body) : body;
+    if (response.statusCode != 200 || decoded is! Map) {
+      return (success: false, id: null);
+    }
+
+    final current = decoded.containsKey('status');
+    final success = current
+        ? decoded['status'] == 200 && decoded['back'] != false
+        : decoded['back'] == true;
+    final id = current ? decoded['data'] : decoded['id'];
+    return (
+      success: success,
+      id: success && id is String && id.trim().isNotEmpty ? id : null,
+    );
+  }
+
   /// Replies to an already existing conversation.
   ///
   /// [headId] is the **"Uniquid"** of the head message.
@@ -449,11 +469,10 @@ class ConversationsParser extends AppletParser<List<OverviewEntry>> {
         ),
       );
 
-      final jsonDecode = json.decode(response.data);
-
+      final result = _sendResult(response);
       return ReplyToConversationResult(
-        success: jsonDecode['back'],
-        messageId: jsonDecode['id'],
+        success: result.success,
+        messageId: result.id ?? '',
       );
     } on SocketException catch (e, stack) {
       Error.throwWithStackTrace(NetworkException.fromError(e, stack), stack);
@@ -528,12 +547,11 @@ class ConversationsParser extends AppletParser<List<OverviewEntry>> {
         ),
       );
 
-      final Map decoded = json.decode(response.data);
-
+      final result = _sendResult(response);
       return CreationResponse(
-        success: decoded['back'],
-        id: decoded['id'],
-      ); // "back" should be bool, id is Uniquid
+        success: result.success && result.id != null,
+        id: result.id,
+      );
     } on SocketException catch (e, stack) {
       Error.throwWithStackTrace(NetworkException.fromError(e, stack), stack);
     } on DioException catch (e, stack) {
